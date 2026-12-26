@@ -19,7 +19,13 @@
 //! | nothing (the default) | the [RustCrypto](https://github.com/RustCrypto) crates | no |
 //! | `aws-lc-rs` | [aws-lc-rs](https://github.com/aws/aws-lc-rs) on the standard AWS-LC build | no |
 //! | `aws-lc-rs-fips` | aws-lc-rs on the FIPS build of AWS-LC | yes, for the module it binds |
-//! | `openssl` | the system OpenSSL library | depends on the linked OpenSSL build |
+//! | `openssl` | the system OpenSSL library | depends on the OpenSSL installation and its runtime configuration |
+//!
+//! On OpenSSL 3, the same library can sign through the default provider or the FIPS provider,
+//! depending on the runtime configuration.
+//!
+//! For SigV4a, AWS-LC runs the SP 800-108 key derivation function inside the module. The OpenSSL
+//! backend implements it in Rust using OpenSSL's HMAC, so it does not use the module's KBKDF service.
 //!
 //! `aws-lc-rs-fips` takes precedence over `aws-lc-rs`, either over `openssl`, and any of them over
 //! RustCrypto, so enabling more than one — which Cargo feature unification does routinely —
@@ -75,11 +81,14 @@
 //! it is the backend that wins, so a build that unifies it with `aws-lc-rs` runs AWS-LC and still
 //! links OpenSSL.
 //!
-//! `openssl` also satisfies the cfg, so `--features openssl` under `--cfg aws_sdk_fips_only` is a
-//! build of this crate with no RustCrypto in it. Note the scope: `RUSTFLAGS` is global, and
-//! `aws-smithy-checksums` has no OpenSSL backend, so that combination compiles only where nothing
-//! pulls that crate in. Anything reaching it -- a generated SDK crate modelling `@httpChecksum`,
-//! and so most of the SDK -- needs an AWS-LC feature there regardless of what signs.
+//! Under `--cfg aws_sdk_fips_only`, `openssl` is enough for `aws-sigv4`. If your build also
+//! includes `aws-smithy-checksums`, that crate needs an AWS-LC feature because it has no
+//! OpenSSL backend.
+//!
+//! S3 is currently the only AWS service that models `@httpChecksum`. To keep signing S3 requests
+//! with OpenSSL, depend directly on `aws-smithy-checksums` with its `aws-lc-rs` or `aws-lc-rs-fips`
+//! feature. Enabling `aws-sdk-s3/aws-lc-fips` also enables `aws-sigv4/aws-lc-rs-fips`, which takes
+//! precedence over `openssl` for signing.
 //!
 //! `p256`, `ecdsa`, `hmac`, and `sha2` are the RustCrypto dependencies. The
 //! `aws_sdk_fips_only` cfg removes them from the normal/build graph even when `sigv4a` is enabled;

@@ -6,10 +6,11 @@ breaking: false
 new_feature: true
 bug_fix: false
 ---
-`aws-sigv4`'s new `openssl` feature signs SigV4 and SigV4a requests with the system OpenSSL
-installation instead of the default RustCrypto backend. OpenSSL is never vendored, and whether it
-is FIPS validated is a property of that installation rather than of this crate. An `aws-lc-rs`
-feature still takes precedence when both are enabled.
+`aws-sigv4`'s new `openssl` feature signs SigV4 and SigV4a requests with OpenSSL instead of
+the default RustCrypto backend. `aws-sigv4` doesn't enable `openssl/vendored`, but another
+dependency can. Set `OPENSSL_NO_VENDOR=1` at build time to use the system installation.
+Whether signing uses a FIPS-validated module depends on the OpenSSL installation and its
+runtime configuration. An `aws-lc-rs` feature still takes precedence when both are enabled.
 
 With `aws_sdk_fips_only` set, `aws-sigv4` builds without `p256` and `ecdsa` as runtime
 dependencies, even when `sigv4a` is enabled.
